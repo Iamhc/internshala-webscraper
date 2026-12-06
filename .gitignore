@@ -1,0 +1,10 @@
+@"
+.venv/
+__pycache__/
+credentials.json
+auth.json
+*.xlsx
+~`$*
+chat_debug.png
+chat_debug.html
+"@ | Out-File -Encoding utf8 .gitignore
