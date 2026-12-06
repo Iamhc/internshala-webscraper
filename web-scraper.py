@@ -1,8 +1,10 @@
-
-import argparse, json, os, re, sys
+import argparse, os, re, sys
 from playwright.sync_api import sync_playwright
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
+from dotenv import load_dotenv
+
+load_dotenv()                      # reads .env -> INTERNSHALA_EMAIL / INTERNSHALA_PASSWORD
 
 BASE = "https://internshala.com"
 AUTH = "auth.json"
@@ -55,20 +57,17 @@ def parse_card(card):
             "Posted": find(POSTED_RE, text), "Link": card["url"]}
 
 
-CREDS = "credentials.json"
-
-
 def login():
-    """Auto-login with credentials.json if present, else log in by hand. Saves session to auth.json."""
+    """Auto-login with INTERNSHALA_EMAIL/PASSWORD from .env, else log in by hand. Saves session to auth.json."""
+    email, password = os.getenv("INTERNSHALA_EMAIL"), os.getenv("INTERNSHALA_PASSWORD")
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=False)
         ctx = browser.new_context()
         page = ctx.new_page()
         page.goto(BASE + "/login/user", wait_until="domcontentloaded")
-        if os.path.exists(CREDS):
-            creds = json.load(open(CREDS, encoding="utf-8"))
-            page.locator('input[type="email"]:visible, input[name="email"]:visible').first.fill(creds["email"])
-            page.locator('input[type="password"]:visible').first.fill(creds["password"])
+        if email and password:
+            page.locator('input[type="email"]:visible, input[name="email"]:visible').first.fill(email)
+            page.locator('input[type="password"]:visible').first.fill(password)
             page.locator('button[type="submit"]:visible, input[type="submit"]:visible, '
                          'button:has-text("Login"):visible').first.click()
             try:
@@ -77,7 +76,7 @@ def login():
             except Exception:
                 input("Auto-login didn't finish (captcha/OTP?). Finish it in the browser, then press Enter...")
         else:
-            input(f"No {CREDS} found. Log in in the browser window, then press Enter here...")
+            input("No credentials in .env. Log in in the browser window, then press Enter here...")
         ctx.storage_state(path=AUTH)
         browser.close()
     print("Session saved to", AUTH, "(keep it private, add to .gitignore)")
